@@ -6,10 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AR Food Viewer</title>
     <meta name="description" content="View food in Augmented Reality — powered by model-viewer.">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/styles.css">
 
     <!-- MODEL-VIEWER WEB COMPONENT -->
-    <script type="module" src="js/model-viewer.min.js"></script>
+    <script type="module" src="/js/model-viewer.min.js"></script>
 </head>
 
 <body>
@@ -93,7 +93,7 @@
                 const model = await res.json();
 
                 // Set model source
-                modelViewer.setAttribute('src', `models/${model.filename}`);
+                modelViewer.setAttribute('src', `/models/${model.filename}`);
                 modelViewer.setAttribute('alt', model.name);
 
                 // Set initial scale: scale down significantly if it's a burger
@@ -105,7 +105,7 @@
 
                 // Set iOS USDZ source if available
                 if (model.usdzFilename) {
-                    modelViewer.setAttribute('ios-src', `models/${model.usdzFilename}`);
+                    modelViewer.setAttribute('ios-src', `/models/${model.usdzFilename}`);
                 }
 
                 // Update page info

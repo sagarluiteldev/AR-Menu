@@ -5,10 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard — AR Bistro</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
   
   <!-- MODEL-VIEWER WEB COMPONENT FOR 3D PREVIEW CARDS -->
-  <script type="module" src="js/model-viewer.min.js"></script>
+  <script type="module" src="/js/model-viewer.min.js"></script>
 </head>
 
 <body>
@@ -169,7 +169,7 @@
       try {
         const authRes = await fetch('/api/auth/me');
         if (!authRes.ok) {
-          window.location.href = 'login.html';
+          window.location.href = '/login';
           return;
         }
         const authData = await authRes.json();
@@ -232,7 +232,7 @@
           e.preventDefault();
           e.stopPropagation();
           await fetch('/api/auth/logout', { method: 'POST' });
-          window.location.href = 'index.html';
+          window.location.href = '/';
         });
 
         const res = await fetch(API);
@@ -263,7 +263,7 @@
         
         let mediaHtml;
         if (isArSupported) {
-          mediaHtml = `<model-viewer src="models/${m.filename}" loading="lazy" reveal="auto" auto-rotate-speed="0" style="width:100%;height:100%;" shadow-intensity="0.3"></model-viewer>`;
+          mediaHtml = `<model-viewer src="/models/${m.filename}" loading="lazy" reveal="auto" auto-rotate-speed="0" style="width:100%;height:100%;" shadow-intensity="0.3"></model-viewer>`;
         } else {
           mediaHtml = `
             <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.01);">

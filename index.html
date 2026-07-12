@@ -5,11 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AR Bistro — Taste the Future in 3D</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
 
   <!-- LOCAL DEPENDENCIES -->
-  <script src="js/qrcode.min.js"></script>
-  <script type="module" src="js/model-viewer.min.js"></script>
+  <script src="/js/qrcode.min.js"></script>
+  <script type="module" src="/js/model-viewer.min.js"></script>
 </head>
 
 <body>
@@ -204,7 +204,7 @@
         
         let mediaHtml;
         if (isArSupported) {
-          mediaHtml = `<model-viewer src="models/${m.filename}" loading="lazy" reveal="auto" auto-rotate-speed="0" style="width: 100%; height: 100%;" shadow-intensity="0.3"></model-viewer>`;
+          mediaHtml = `<model-viewer src="/models/${m.filename}" loading="lazy" reveal="auto" auto-rotate-speed="0" style="width: 100%; height: 100%;" shadow-intensity="0.3"></model-viewer>`;
         } else {
           // Render only a 3D vector cube icon for non-pizza/burger categories
           mediaHtml = `
@@ -269,12 +269,12 @@
         const initialScale = isBurger ? '0.03 0.03 0.03' : '0.3 0.3 0.3';
 
         // Load interactive 3D model-viewer with ar-modes="webxr quick-look"
-        modalLeft3d.innerHTML = `<model-viewer id="modalViewer" style="width: 100%; height: 100%;" camera-controls shadow-intensity="1" auto-rotate ar ar-modes="webxr quick-look" src="models/${model.filename}" scale="${initialScale}"></model-viewer>`;
+        modalLeft3d.innerHTML = `<model-viewer id="modalViewer" style="width: 100%; height: 100%;" camera-controls shadow-intensity="1" auto-rotate ar ar-modes="webxr quick-look" src="/models/${model.filename}" scale="${initialScale}"></model-viewer>`;
         
         // Setup iOS Quick Look if available
         const modalViewer = document.getElementById('modalViewer');
         if (model.usdzFilename) {
-          modalViewer.setAttribute('ios-src', `models/${model.usdzFilename}`);
+          modalViewer.setAttribute('ios-src', `/models/${model.usdzFilename}`);
         }
 
         document.getElementById('qrSection').style.display = 'flex';
