@@ -1,0 +1,32 @@
+[
+  {
+    "id": "bcd124be-53ed-3b39-8ecc-3fb416800699",
+    "name": "Test Food",
+    "description": "",
+    "category": "",
+    "filename": "bcd124be-53ed-3b39-8ecc-3fb416800699.glb",
+    "originalFilename": "pizza l.glb",
+    "createdAt": "2026-02-18T06:12:55.647Z",
+    "updatedAt": "2026-02-18T06:12:55.647Z"
+  },
+  {
+    "id": "5f1370e1-7636-e815-28bf-cc986895794a",
+    "name": "Test Model",
+    "description": "Test upload",
+    "category": "Test",
+    "filename": "5f1370e1-7636-e815-28bf-cc986895794a.glb",
+    "originalFilename": "bcd124be-53ed-3b39-8ecc-3fb416800699.glb",
+    "createdAt": "2026-02-18T06:22:36.964Z",
+    "updatedAt": "2026-02-18T06:22:36.964Z"
+  },
+  {
+    "id": "2ba59928-da88-dbf5-c84c-ad0060572610",
+    "name": "Burger",
+    "description": "Nepali Burger",
+    "category": "Nepalese",
+    "filename": "2ba59928-da88-dbf5-c84c-ad0060572610.glb",
+    "originalFilename": "burger_realistic_free.glb",
+    "createdAt": "2026-02-18T06:58:29.784Z",
+    "updatedAt": "2026-02-18T06:58:29.784Z"
+  }
+]

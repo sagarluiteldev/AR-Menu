@@ -1,0 +1,11 @@
+{
+  "name": "ar-food-viewer",
+  "version": "1.0.0",
+  "description": "View 3D food models in AR — scan a QR code from your iPhone",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["ar", "augmented-reality", "food", "3d", "model-viewer"],
+  "license": "MIT"
+}

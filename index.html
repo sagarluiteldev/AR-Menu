@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AR Bistro — Taste the Future in 3D</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- LOCAL DEPENDENCIES -->
+  <script src="js/qrcode.min.js"></script>
+  <script type="module" src="js/model-viewer.min.js"></script>
+</head>
+
+<body>
+  <!-- Navigation Header (Centered) -->
+  <header class="landing-header">
+    <a href="index.html" class="landing-logo">
+      <svg class="logo-svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="width: 32px; height: 32px; margin-right: 10px;">
+        <path d="M12 80h76M20 80a30 30 0 0 1 60 0M50 20v-6M44 14h12"/>
+      </svg>
+      <span>AR Bistro</span>
+    </a>
+    <nav class="landing-nav" id="navLinks">
+      <a href="#menu" class="active">Menu</a>
+      <!-- Admin link removed from public header view -->
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <h1 class="hero-title">Taste the Future in 3D</h1>
+    <p class="hero-subtitle">
+      Browse our premium selection of authentic Nepali delicacies and international favorites. 
+      Interact with realistic 3D models of each dish and place them directly on your table in augmented reality.
+    </p>
+    <a href="#menu" class="btn">Explore Our Menu</a>
+  </section>
+
+  <!-- Main Container -->
+  <div class="container" id="menu" style="padding-top: 0; min-height: auto;">
+    <!-- Category Filters -->
+    <div class="menu-filters">
+      <button class="filter-btn active" data-category="all">All Cuisines</button>
+      <button class="filter-btn" data-category="Momo">Nepali Momo</button>
+      <button class="filter-btn" data-category="Chow Mein">Chow Mein</button>
+      <button class="filter-btn" data-category="Sekuwa">Sekuwa</button>
+      <button class="filter-btn" data-category="Burger">Gourmet Burgers</button>
+      <button class="filter-btn" data-category="Pizza">Stone Baked Pizza</button>
+    </div>
+
+    <!-- Menu Card Grid -->
+    <div class="menu-grid" id="menuGrid">
+      <!-- Loading skeletons will go here -->
+      <div class="skeleton-card" style="grid-column: 1/-1; min-height: 200px;">
+        <div class="skeleton-info">
+          <div class="skeleton-line title"></div>
+          <div class="skeleton-line desc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer (No Admin Text Visible) -->
+  <footer class="footer" style="margin-top: 80px; border-top: 1px solid var(--border); padding-top: 30px; width: 100%;">
+    <p>AR Bistro &bull; Designed with absolute precision</p>
+  </footer>
+
+  <!-- AR/3D Product Modal -->
+  <div class="modal-overlay" id="productModal">
+    <div class="restaurant-modal">
+      <button class="modal-close-btn" id="closeModalBtn" aria-label="Close modal">&times;</button>
+      
+      <!-- Left Panel: 3D Model Slot (populated dynamically) -->
+      <div class="modal-left-3d" id="modalLeft3d"></div>
+
+      <!-- Right Panel: Description & QR -->
+      <div class="modal-right-info">
+        <div>
+          <span class="model-card-category" id="modalCategory" style="margin-bottom: 8px; display: inline-block;">Category</span>
+          <h2 id="modalTitle" style="font-size: 2rem; margin-bottom: 8px;">Dish Name</h2>
+          <div class="ar-price-badge" id="modalPrice" style="margin-bottom: 20px;">Rs. 00.00</div>
+          <p id="modalDesc" style="color: var(--text-secondary); line-height: 1.6; font-size: 0.95rem; margin-bottom: 24px;">
+            Detailed description of the culinary item.
+          </p>
+        </div>
+
+        <!-- AR Projection Section (Pizzas and Burgers only) -->
+        <div class="modal-qr-section" id="qrSection">
+          <div class="modal-qr-box" id="modalQrCode"></div>
+          <div id="modalQrUrl" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; word-break: break-all; max-width: 250px; display: none;"></div>
+          <p class="modal-qr-text" style="margin-top: 10px;">
+            Scan this QR code with your mobile camera to project this dish on your table in AR.
+          </p>
+          
+          <!-- Developer Toggle -->
+          <a href="#" id="devToggle" style="font-size: 0.75rem; color: var(--text-muted); text-decoration: none; margin-top: 20px; display: inline-block;">
+            Developer options (local network & tunnel)
+          </a>
+          <div id="devPanel" style="display: none; margin-top: 12px; background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; border: 1px dashed var(--border); width: 100%;">
+            <div style="display: flex; gap: 8px; flex-direction: column;">
+              <input type="text" id="devTunnelInput" placeholder="Tunnel URL e.g. https://abc.ngrok-free.app" style="padding: 6px; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem;">
+              <div style="display: flex; gap: 6px;">
+                <input type="text" id="devIpInput" placeholder="IP Address e.g. 192.168.1.10" style="flex: 1; padding: 6px; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem;">
+                <input type="text" id="devPortInput" placeholder="Port" value="3000" style="width: 70px; padding: 6px; background: #000; border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem;">
+              </div>
+              <button class="btn btn-small" id="devRegenBtn" style="font-size: 0.75rem; padding: 6px;">Regenerate QR</button>
+              <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; line-height: 1.3;">
+                To view on mobile data/external networks, run a tunnel (e.g. <code>ngrok http 3000</code>) and enter the URL above.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- AR Projection Not Supported Message -->
+        <div id="arUnsupportedMsg" style="display: none; border-top: 1px solid var(--border); padding-top: 24px; text-align: center;">
+          <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">
+            AR placement is available for Stone Baked Pizzas and Gourmet Burgers. Enjoy the interactive 3D model view on your screen!
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const menuGrid = document.getElementById('menuGrid');
+    const productModal = document.getElementById('productModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    
+    const modalLeft3d = document.getElementById('modalLeft3d');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalCategory = document.getElementById('modalCategory');
+    const modalPrice = document.getElementById('modalPrice');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalQrBox = document.getElementById('modalQrCode');
+
+    const devToggle = document.getElementById('devToggle');
+    const devPanel = document.getElementById('devPanel');
+    const devTunnelInput = document.getElementById('devTunnelInput');
+    const devIpInput = document.getElementById('devIpInput');
+    const devPortInput = document.getElementById('devPortInput');
+    const devRegenBtn = document.getElementById('devRegenBtn');
+
+    let allModels = [];
+    let activeFilter = 'all';
+    let currentSelectedModel = null;
+    let qrInstance = null;
+    let serverNetworkIp = '';
+    let serverPort = '3000';
+
+    // ──── Fetch and Load Menu Items ────
+    async function loadMenu() {
+      // Load tunnel URL from localStorage
+      const savedTunnel = localStorage.getItem('dev_tunnel_url');
+      if (savedTunnel && devTunnelInput) {
+        devTunnelInput.value = savedTunnel;
+      }
+
+      // Fetch server network IP for local development testing
+      try {
+        const ipRes = await fetch('/api/network-ip');
+        if (ipRes.ok) {
+          const ipData = await ipRes.json();
+          serverNetworkIp = ipData.ip;
+          serverPort = ipData.port;
+          
+          // Pre-fill developer settings
+          devIpInput.value = serverNetworkIp;
+          devPortInput.value = serverPort;
+        }
+      } catch (err) {
+        console.error('Failed to fetch server IP:', err);
+      }
+
+      // Main UI is completely public, no login check or username display required.
+
+      // Fetch models
+      try {
+        const res = await fetch('/api/models');
+        allModels = await res.json();
+        renderFilteredMenu();
+      } catch (err) {
+        menuGrid.innerHTML = '<p style="color: var(--accent); grid-column: 1/-1; text-align: center;">Failed to load restaurant menu.</p>';
+      }
+    }
+
+    // ──── Render menu cards ────
+    function renderFilteredMenu() {
+      menuGrid.innerHTML = '';
+      
+      const filtered = allModels.filter(m => {
+        if (activeFilter === 'all') return true;
+        return m.category && m.category.toLowerCase() === activeFilter.toLowerCase();
+      });
+
+      if (filtered.length === 0) {
+        menuGrid.innerHTML = '<p style="color: var(--text-secondary); grid-column: 1/-1; text-align: center; padding: 40px 0;">No culinary items found in this section.</p>';
+        return;
+      }
+
+      filtered.forEach(m => {
+        const priceLabel = m.price ? `Rs. ${parseInt(m.price)}` : 'Rs. --';
+        const isArSupported = m.category && (m.category.toLowerCase() === 'pizza' || m.category.toLowerCase() === 'burger');
+        
+        let mediaHtml;
+        if (isArSupported) {
+          mediaHtml = `<model-viewer src="models/${m.filename}" loading="lazy" reveal="auto" auto-rotate-speed="0" style="width: 100%; height: 100%;" shadow-intensity="0.3"></model-viewer>`;
+        } else {
+          // Render only a 3D vector cube icon for non-pizza/burger categories
+          mediaHtml = `
+            <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: rgba(255,255,255,0.01);">
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="width: 50px; height: 50px; color: var(--text-muted);">
+                <path d="M50 15L85 32.5V67.5L50 85L15 67.5V32.5L50 15Z"/>
+                <path d="M50 15V50M50 50L85 32.5M50 50L15 32.5"/>
+              </svg>
+              <span style="font-family: 'Outfit', sans-serif; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">3D Preview Available</span>
+            </div>
+          `;
+        }
+        
+        const btnLabel = isArSupported ? 'View in 3D / AR' : 'View in 3D';
+        const card = document.createElement('div');
+        card.className = 'menu-card';
+        card.innerHTML = `
+          <div class="menu-card-3d">
+            ${mediaHtml}
+          </div>
+          <div class="menu-card-info">
+            <div class="menu-card-header">
+              <h3 class="menu-card-name">${escapeHtml(m.name)}</h3>
+              <span class="menu-card-price">${priceLabel}</span>
+            </div>
+            ${m.category ? `<span class="model-card-category" style="align-self: flex-start; margin-bottom: 10px;">${escapeHtml(m.category)}</span>` : ''}
+            <p class="menu-card-desc">${escapeHtml(m.description || 'Delicately seasoned premium cuisine cooked to perfection.')}</p>
+            <button class="btn btn-small" style="width: 100%;" onclick="openARModal('${m.id}')">${btnLabel}</button>
+          </div>
+        `;
+        menuGrid.appendChild(card);
+      });
+    }
+
+    // ──── Escape HTML helpers ────
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // ──── Modal Controls ────
+    window.openARModal = function(id) {
+      const model = allModels.find(m => m.id === id);
+      if (!model) return;
+
+      currentSelectedModel = model;
+
+      // Update modal text fields
+      modalTitle.textContent = model.name;
+      modalCategory.textContent = model.category || 'Cuisine';
+      modalPrice.textContent = model.price ? `Rs. ${parseInt(model.price)}` : 'Rs. --';
+      modalDesc.textContent = model.description || 'Premium culinary experience prepared fresh by our local chefs.';
+
+      // Check if AR is supported (Pizza & Burger only)
+      const isArSupported = model.category && (model.category.toLowerCase() === 'pizza' || model.category.toLowerCase() === 'burger');
+
+      modalLeft3d.innerHTML = ''; // Clear previous
+
+      if (isArSupported) {
+        // Determine scale based on category: scale down significantly if it's a burger
+        const isBurger = model.category && model.category.toLowerCase() === 'burger';
+        const initialScale = isBurger ? '0.03 0.03 0.03' : '0.3 0.3 0.3';
+
+        // Load interactive 3D model-viewer with ar-modes="webxr quick-look"
+        modalLeft3d.innerHTML = `<model-viewer id="modalViewer" style="width: 100%; height: 100%;" camera-controls shadow-intensity="1" auto-rotate ar ar-modes="webxr quick-look" src="models/${model.filename}" scale="${initialScale}"></model-viewer>`;
+        
+        // Setup iOS Quick Look if available
+        const modalViewer = document.getElementById('modalViewer');
+        if (model.usdzFilename) {
+          modalViewer.setAttribute('ios-src', `models/${model.usdzFilename}`);
+        }
+
+        document.getElementById('qrSection').style.display = 'flex';
+        document.getElementById('arUnsupportedMsg').style.display = 'none';
+        generateModalQR(model.id);
+      } else {
+        // Render 3D wireframe box icon (no model-viewer loaded)
+        modalLeft3d.innerHTML = `
+          <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; background: rgba(255,255,255,0.01);">
+            <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="width: 80px; height: 80px; color: var(--text-muted); opacity: 0.6;">
+              <path d="M50 15L85 32.5V67.5L50 85L15 67.5V32.5L50 15Z"/>
+              <path d="M50 15V50M50 50L85 32.5M50 50L15 32.5"/>
+            </svg>
+            <span style="font-family: 'Outfit', sans-serif; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500;">3D Model Available</span>
+          </div>
+        `;
+
+        document.getElementById('qrSection').style.display = 'none';
+        document.getElementById('arUnsupportedMsg').style.display = 'block';
+      }
+
+      productModal.classList.add('active');
+    };
+
+    function generateModalQR(modelId) {
+      modalQrBox.innerHTML = '';
+      
+      let qrUrl;
+      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname === '::1';
+      
+      const devTunnel = devTunnelInput ? devTunnelInput.value.trim() : '';
+      const devIp = devIpInput.value.trim();
+      const devPort = devPortInput.value.trim() || '3000';
+
+      // Save/remove tunnel URL in localStorage
+      if (devTunnel) {
+        localStorage.setItem('dev_tunnel_url', devTunnel);
+      } else {
+        localStorage.removeItem('dev_tunnel_url');
+      }
+
+      if (devTunnel) {
+        // Ensure tunnel has a protocol
+        let baseUrl = devTunnel;
+        if (!/^https?:\/\//i.test(baseUrl)) {
+          baseUrl = 'https://' + baseUrl;
+        }
+        baseUrl = baseUrl.replace(/\/$/, ''); // strip trailing slash
+        qrUrl = `${baseUrl}/ar-viewer.html?id=${modelId}`;
+      } else if (isLocal) {
+        // On localhost, automatically use the server's local network IP so mobile Wi-Fi scan works
+        const targetIp = devIp || serverNetworkIp || window.location.hostname;
+        qrUrl = `http://${targetIp}:${devPort}/ar-viewer.html?id=${modelId}`;
+      } else {
+        // In production, use the public domain name origin
+        qrUrl = `${window.location.origin}/ar-viewer.html?id=${modelId}`;
+      }
+
+      qrInstance = new QRCode(modalQrBox, {
+        text: qrUrl,
+        width: 150,
+        height: 150,
+        colorDark: '#080808',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      const urlEl = document.getElementById('modalQrUrl');
+      if (urlEl) {
+        urlEl.textContent = qrUrl;
+        urlEl.style.display = 'block';
+      }
+    }
+
+    function closeModal() {
+      productModal.classList.remove('active');
+      modalLeft3d.innerHTML = '';
+      devPanel.style.display = 'none';
+      currentSelectedModel = null;
+    }
+
+    closeModalBtn.addEventListener('click', closeModal);
+    productModal.addEventListener('click', (e) => {
+      if (e.target === productModal) closeModal();
+    });
+
+    // ──── Category Filter Buttons ────
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        activeFilter = e.target.getAttribute('data-category');
+        renderFilteredMenu();
+      });
+    });
+
+    // ──── Developer Options Toggle ────
+    devToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      devPanel.style.display = devPanel.style.display === 'none' ? 'block' : 'none';
+    });
+
+    devRegenBtn.addEventListener('click', () => {
+      if (currentSelectedModel) {
+        generateModalQR(currentSelectedModel.id);
+      }
+    });
+
+    // ──── Auto-detect IP for Dev config ────
+    (function autoDetectDevIP() {
+      const host = window.location.hostname;
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(host) && host !== '127.0.0.1') {
+        devIpInput.value = host;
+        return;
+      }
+      try {
+        const pc = new RTCPeerConnection({ iceServers: [] });
+        pc.createDataChannel('');
+        pc.createOffer().then(offer => pc.setLocalDescription(offer));
+        pc.onicecandidate = (e) => {
+          if (!e.candidate) return;
+          const match = e.candidate.candidate.match(/(\d+\.\d+\.\d+\.\d+)/);
+          if (match && match[1] !== '0.0.0.0' && !devIpInput.value) {
+            devIpInput.value = match[1];
+          }
+          pc.close();
+        };
+      } catch (_) {}
+    })();
+
+    // Initialize
+    loadMenu();
+  </script>
+</body>
+
+</html>

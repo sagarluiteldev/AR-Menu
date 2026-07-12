@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — AR Food Viewer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+
+    <div class="container" style="justify-content: center;">
+        <div class="glass-card" style="margin-top: 0;">
+            <header class="brand" style="margin-bottom: 32px;">
+                <h1>Sign Up</h1>
+                <p>Create an account to manage AR Food models</p>
+            </header>
+
+            <form id="signupForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password (min 8 characters)</label>
+                    <input type="password" id="password" required autocomplete="new-password" minlength="8">
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input type="password" id="confirmPassword" required autocomplete="new-password" minlength="8">
+                </div>
+                <div class="form-actions" style="flex-direction: column;">
+                    <button type="submit" class="btn" style="width: 100%;" id="submitBtn">Create Account</button>
+                    <div
+                        style="text-align: center; margin-top: 16px; font-size: 0.85rem; color: var(--text-secondary);">
+                        Already have an account? <a href="login.html"
+                            style="color: var(--accent); text-decoration: none;">Log in</a>
+                    </div>
+                </div>
+            </form>
+
+            <div class="status-msg" id="statusMsg"></div>
+        </div>
+    </div>
+
+    <script>
+        const signupForm = document.getElementById('signupForm');
+        const statusMsg = document.getElementById('statusMsg');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function showStatus(msg, isError) {
+            statusMsg.textContent = msg;
+            statusMsg.className = 'status-msg ' + (isError ? 'status-error' : 'status-success');
+            statusMsg.style.display = 'block';
+            setTimeout(() => { statusMsg.style.display = 'none'; }, 4000);
+        }
+
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (!username || !password) return showStatus('Username and password are required', true);
+            if (password.length < 8) return showStatus('Password must be at least 8 characters long', true);
+            if (password !== confirmPassword) return showStatus('Passwords do not match', true);
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating account...';
+
+            try {
+                const res = await fetch('/api/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.error || 'Signup failed');
+
+                showStatus('Account created! Redirecting...', false);
+                setTimeout(() => {
+                    window.location.href = '/admin';
+                }, 1000);
+            } catch (err) {
+                showStatus(err.message, true);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Account';
+            }
+        });
+    </script>
+</body>
+
+</html>

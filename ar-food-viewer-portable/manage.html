@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Models — AR Food Viewer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+
+    <div class="container">
+        <!-- Brand -->
+        <header class="brand">
+            <h1>Manage Models</h1>
+            <p>Upload, edit, and delete your 3D food models</p>
+        </header>
+
+        <!-- Nav -->
+        <nav class="nav-bar">
+            <a href="index.html">QR Generator</a>
+            <a href="manage.html" class="active">Manage Models</a>
+        </nav>
+
+        <!-- Upload Card -->
+        <div class="glass-card">
+            <h2 class="card-title" id="formTitle">Upload New Model</h2>
+            <p class="card-subtitle" id="formSubtitle">Add a .glb 3D food model to your collection</p>
+
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="modelName">Name *</label>
+                    <input type="text" id="modelName" placeholder="e.g. Pizza Margherita" required>
+                </div>
+                <div class="form-group">
+                    <label for="modelDescription">Description</label>
+                    <input type="text" id="modelDescription" placeholder="e.g. Classic Italian pizza">
+                </div>
+                <div class="form-group">
+                    <label for="modelCategory">Category</label>
+                    <input type="text" id="modelCategory" placeholder="e.g. Italian">
+                </div>
+                <div class="form-group" id="fileGroup">
+                    <label for="modelFile">3D Model File (.glb) *</label>
+                    <input type="file" id="modelFile">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn" id="submitBtn">Upload Model</button>
+                    <button type="button" class="btn btn-secondary" id="cancelBtn" style="display:none;">Cancel</button>
+                </div>
+            </form>
+
+            <!-- Status message -->
+            <div class="status-msg" id="statusMsg"></div>
+        </div>
+
+        <!-- Models List -->
+        <div class="glass-card">
+            <h2 class="card-title">Your Models</h2>
+            <p class="card-subtitle">Click a model to view it in 3D, or use the action buttons</p>
+
+            <div id="modelsList" class="models-list">
+                <p class="empty-state" id="emptyState">No models uploaded yet. Use the form above to add one.</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>AR Food Viewer · <a href="index.html">← QR Generator</a></p>
+        </footer>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <h2 class="modal-title">Edit Model</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label for="editName">Name</label>
+                    <input type="text" id="editName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editDescription">Description</label>
+                    <input type="text" id="editDescription">
+                </div>
+                <div class="form-group">
+                    <label for="editCategory">Category</label>
+                    <input type="text" id="editCategory">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <h2 class="modal-title">Delete Model</h2>
+            <p class="modal-text" id="deleteText">Are you sure you want to delete this model?</p>
+            <div class="form-actions">
+                <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api/models';
+
+        // DOM elements
+        const uploadForm = document.getElementById('uploadForm');
+        const modelsList = document.getElementById('modelsList');
+        const emptyState = document.getElementById('emptyState');
+        const statusMsg = document.getElementById('statusMsg');
+        const editModal = document.getElementById('editModal');
+        const deleteModal = document.getElementById('deleteModal');
+
+        // ──── User Check & Load Models ────
+
+        async function checkAuthAndLoadModels() {
+            try {
+                const authRes = await fetch('/api/auth/me');
+                if (!authRes.ok) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const authData = await authRes.json();
+                const nav = document.querySelector('.nav-bar');
+
+                // Add User Info and Logout to Nav
+                const span = document.createElement('span');
+                span.style = 'flex: 1; text-align: center; padding: 10px 16px; color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;';
+                span.textContent = authData.user.username;
+
+                const a = document.createElement('a');
+                a.style.cursor = 'pointer';
+                a.textContent = 'Logout';
+                a.onclick = async () => {
+                    await fetch('/api/auth/logout', { method: 'POST' });
+                    window.location.href = 'index.html';
+                };
+
+                nav.appendChild(span);
+                nav.appendChild(a);
+
+                const res = await fetch(API);
+                const models = await res.json();
+                renderModels(models);
+            } catch (err) {
+                showStatus('Failed to authenticate or load models', true);
+            }
+        }
+
+        function renderModels(models) {
+            if (models.length === 0) {
+                emptyState.style.display = 'block';
+                // Clear any old cards but keep emptyState
+                const cards = modelsList.querySelectorAll('.model-card');
+                cards.forEach(c => c.remove());
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            // Build HTML
+            let html = '';
+            models.forEach(m => {
+                const date = new Date(m.createdAt).toLocaleDateString();
+                html += `
+          <div class="model-card" data-id="${m.id}">
+            <div class="model-card-info">
+              <h3 class="model-card-name">${escapeHtml(m.name)}</h3>
+              ${m.category ? `<span class="model-card-category">${escapeHtml(m.category)}</span>` : ''}
+              ${m.description ? `<p class="model-card-desc">${escapeHtml(m.description)}</p>` : ''}
+              <span class="model-card-meta">${escapeHtml(m.originalFilename || m.filename)} · ${date}</span>
+            </div>
+            <div class="model-card-actions">
+              <a href="ar-viewer.html?id=${m.id}" class="btn btn-small" title="View in 3D">View</a>
+              <button class="btn btn-small btn-secondary" onclick="openEditModal('${m.id}')" title="Edit">Edit</button>
+              <button class="btn btn-small btn-danger" onclick="openDeleteModal('${m.id}', '${escapeHtml(m.name)}')" title="Delete">Delete</button>
+            </div>
+          </div>`;
+            });
+            // Keep emptyState in the DOM
+            modelsList.innerHTML = html;
+            modelsList.appendChild(emptyState);
+        }
+
+        // ──── Upload (Create) ────
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('modelName').value.trim();
+            const description = document.getElementById('modelDescription').value.trim();
+            const category = document.getElementById('modelCategory').value.trim();
+            const fileInput = document.getElementById('modelFile');
+            const file = fileInput.files[0];
+
+            if (!name) return showStatus('Name is required', true);
+            if (!file) return showStatus('Please select a .glb file', true);
+
+            // Validate file extension in JS (accept attribute removed for Safari compatibility)
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.glb') && !fileName.endsWith('.gltf')) {
+                return showStatus('Only .glb and .gltf files are allowed', true);
+            }
+
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('description', description);
+            formData.append('category', category);
+            formData.append('file', file);
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Uploading...';
+
+            try {
+                const res = await fetch(API, { method: 'POST', body: formData });
+                const text = await res.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    throw new Error('Server returned invalid response. Check server logs.');
+                }
+
+                if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+                showStatus(`"${data.name}" uploaded successfully!`, false);
+                uploadForm.reset();
+                checkAuthAndLoadModels();
+            } catch (err) {
+                showStatus(err.message, true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload Model';
+            }
+        });
+
+        // ──── Edit (Update) ────
+
+        let editingModel = null;
+
+        async function openEditModal(id) {
+            try {
+                const res = await fetch(`${API}/${id}`);
+                const model = await res.json();
+                if (!res.ok) throw new Error(model.error);
+
+                editingModel = model;
+                document.getElementById('editId').value = model.id;
+                document.getElementById('editName').value = model.name;
+                document.getElementById('editDescription').value = model.description || '';
+                document.getElementById('editCategory').value = model.category || '';
+                editModal.classList.add('active');
+            } catch (err) {
+                showStatus('Failed to load model: ' + err.message, true);
+            }
+        }
+
+        function closeEditModal() {
+            editModal.classList.remove('active');
+            editingModel = null;
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const body = {
+                name: document.getElementById('editName').value.trim(),
+                description: document.getElementById('editDescription').value.trim(),
+                category: document.getElementById('editCategory').value.trim(),
+            };
+
+            try {
+                const res = await fetch(`${API}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                showStatus(`"${data.name}" updated`, false);
+                closeEditModal();
+                checkAuthAndLoadModels();
+            } catch (err) {
+                showStatus('Update failed: ' + err.message, true);
+            }
+        });
+
+        // ──── Delete ────
+
+        let deletingId = null;
+
+        function openDeleteModal(id, name) {
+            deletingId = id;
+            document.getElementById('deleteText').textContent = `Delete "${name}"? This cannot be undone.`;
+            deleteModal.classList.add('active');
+        }
+
+        function closeDeleteModal() {
+            deleteModal.classList.remove('active');
+            deletingId = null;
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!deletingId) return;
+            try {
+                const res = await fetch(`${API}/${deletingId}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                showStatus('Model deleted', false);
+                closeDeleteModal();
+                checkAuthAndLoadModels();
+            } catch (err) {
+                showStatus('Delete failed: ' + err.message, true);
+            }
+        });
+
+        // ──── Helpers ────
+
+        function showStatus(msg, isError) {
+            statusMsg.textContent = msg;
+            statusMsg.className = 'status-msg ' + (isError ? 'status-error' : 'status-success');
+            statusMsg.style.display = 'block';
+            setTimeout(() => { statusMsg.style.display = 'none'; }, 4000);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Close modals on overlay click
+        editModal.addEventListener('click', (e) => { if (e.target === editModal) closeEditModal(); });
+        deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeDeleteModal(); });
+
+        // ──── Init ────
+        checkAuthAndLoadModels();
+    </script>
+</body>
+
+</html>

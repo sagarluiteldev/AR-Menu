@@ -1,0 +1,7 @@
+data/db.sqlite
+data/users.json
+data/models.json
+models/
+*.zip
+.DS_Store
+.env
