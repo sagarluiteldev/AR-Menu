@@ -37,11 +37,15 @@ if (fs.existsSync(path.join(__dirname, '.env'))) {
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
+const IS_VERCEL = process.env.VERCEL === '1' || !!process.env.VERCEL;
 const ROOT_DIR = __dirname;
-const DATA_DIR = path.join(ROOT_DIR, 'data');
-const MODELS_DIR = path.join(ROOT_DIR, 'models');
-const DB_PATH = path.join(DATA_DIR, 'models.json');
-const USERS_DB_PATH = path.join(DATA_DIR, 'users.json');
+const DATA_DIR = IS_VERCEL ? '/tmp' : path.join(ROOT_DIR, 'data');
+const MODELS_DIR = IS_VERCEL ? '/tmp' : path.join(ROOT_DIR, 'models');
+
+// Source paths for migration remain in the project workspace
+const SEED_DATA_DIR = path.join(ROOT_DIR, 'data');
+const DB_PATH = path.join(SEED_DATA_DIR, 'models.json');
+const USERS_DB_PATH = path.join(SEED_DATA_DIR, 'users.json');
 
 // Ensure directories exist
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -929,9 +933,21 @@ function serveStatic(req, res) {
     }
   }
 
-  let filePath = path.join(ROOT_DIR, urlPath);
+  let filePath;
+  if (urlPath.startsWith('/models/')) {
+    const filename = path.basename(urlPath);
+    const tmpPath = path.join(MODELS_DIR, filename);
+    if (fs.existsSync(tmpPath)) {
+      filePath = tmpPath;
+    } else {
+      filePath = path.join(ROOT_DIR, 'models', filename);
+    }
+  } else {
+    filePath = path.join(ROOT_DIR, urlPath);
+  }
 
-  if (!filePath.startsWith(ROOT_DIR)) {
+  const isPathSafe = filePath.startsWith(ROOT_DIR) || (IS_VERCEL && filePath.startsWith('/tmp'));
+  if (!isPathSafe) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('Forbidden');
     return;
@@ -1010,22 +1026,26 @@ function getLocalIP() {
   return '127.0.0.1';
 }
 
-server.listen(PORT, HOST, () => {
-  const localIP = getLocalIP();
-  console.log('');
-  console.log('  [ AR Food Viewer — Server Running ]');
-  console.log('  ------------------------------------------');
-  console.log(`  Local:    http://localhost:${PORT}/`);
-  console.log(`  Network:  http://${localIP}:${PORT}/`);
-  console.log(`  Manage:   http://localhost:${PORT}/admin`);
-  console.log('');
-  console.log(`  QR URL:   http://${localIP}:${PORT}/ar-viewer.html`);
-  console.log('');
-  console.log('  [ Mobile Data / External Networks Testing ]');
-  console.log('  To test on mobile data or outside your local Wi-Fi:');
-  console.log('  1. Install ngrok: npm install -g ngrok (or localtunnel)');
-  console.log(`  2. Run: ngrok http ${PORT} (or lt --port ${PORT})`);
-  console.log('  3. Paste the generated https URL in the "Developer options"');
-  console.log('     panel in the browser to update your QR codes.');
-  console.log('');
-});
+if (!IS_VERCEL) {
+  server.listen(PORT, HOST, () => {
+    const localIP = getLocalIP();
+    console.log('');
+    console.log('  [ AR Food Viewer — Server Running ]');
+    console.log('  ------------------------------------------');
+    console.log(`  Local:    http://localhost:${PORT}/`);
+    console.log(`  Network:  http://${localIP}:${PORT}/`);
+    console.log(`  Manage:   http://localhost:${PORT}/admin`);
+    console.log('');
+    console.log(`  QR URL:   http://${localIP}:${PORT}/ar-viewer.html`);
+    console.log('');
+    console.log('  [ Mobile Data / External Networks Testing ]');
+    console.log('  To test on mobile data or outside your local Wi-Fi:');
+    console.log('  1. Install ngrok: npm install -g ngrok (or localtunnel)');
+    console.log(`  2. Run: ngrok http ${PORT} (or lt --port ${PORT})`);
+    console.log('  3. Paste the generated https URL in the "Developer options"');
+    console.log('     panel in the browser to update your QR codes.');
+    console.log('');
+  });
+}
+
+module.exports = server;
