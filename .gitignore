@@ -1,7 +1,11 @@
 data/db.sqlite
 data/users.json
 data/models.json
-models/
+models/*
+!models/2ba59928-da88-dbf5-c84c-ad0060572610.glb
+!models/5f1370e1-7636-e815-28bf-cc986895794a.glb
+!models/bcd124be-53ed-3b39-8ecc-3fb416800699.glb
+!models/README.md
 *.zip
 .DS_Store
 .env

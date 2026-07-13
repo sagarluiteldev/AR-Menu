@@ -15,7 +15,6 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { DatabaseSync } = require('node:sqlite');
 
 // Load environment variables from .env file if it exists
 if (fs.existsSync(path.join(__dirname, '.env'))) {
@@ -51,8 +50,123 @@ const USERS_DB_PATH = path.join(SEED_DATA_DIR, 'users.json');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(MODELS_DIR)) fs.mkdirSync(MODELS_DIR, { recursive: true });
 
-const DB_SQLITE_PATH = path.join(DATA_DIR, 'db.sqlite');
-const db = new DatabaseSync(DB_SQLITE_PATH);
+let db;
+let DatabaseSync;
+try {
+  DatabaseSync = require('node:sqlite').DatabaseSync;
+} catch (e) {
+  console.log('node:sqlite is not supported in this environment. Falling back to SQLite Emulator.');
+}
+
+if (DatabaseSync) {
+  const DB_SQLITE_PATH = path.join(DATA_DIR, 'db.sqlite');
+  db = new DatabaseSync(DB_SQLITE_PATH);
+} else {
+  class DatabaseEmulator {
+    constructor() {
+      this.users = [];
+      this.models = [];
+    }
+
+    exec(sql) {
+      // No-op for creating tables in emulator
+    }
+
+    prepare(sql) {
+      const self = this;
+      const cleanSql = sql.replace(/\s+/g, ' ').trim().toLowerCase();
+
+      return {
+        get(...args) {
+          if (cleanSql.includes('select count(*) as count from users')) {
+            return { count: self.users.length };
+          }
+          if (cleanSql.includes('select count(*) as count from models')) {
+            return { count: self.models.length };
+          }
+          if (cleanSql.includes('select * from models where id = ?')) {
+            const id = args[0];
+            return self.models.find(m => m.id === id) || null;
+          }
+          if (cleanSql.includes('select 1 from users where username = ?')) {
+            const username = args[0];
+            return self.users.some(u => u.username === username) ? { 1: 1 } : null;
+          }
+          if (cleanSql.includes('select * from users where username = ?')) {
+            const username = args[0];
+            return self.users.find(u => u.username === username) || null;
+          }
+          return null;
+        },
+
+        run(...args) {
+          if (cleanSql.includes('insert into users')) {
+            const [id, username, salt, passwordHash, createdAt] = args;
+            self.users.push({ id, username, salt, passwordHash, createdAt });
+            return;
+          }
+          if (cleanSql.includes('insert or replace into models') || cleanSql.includes('insert into models')) {
+            const [id, name, description, category, filename, originalFilename, createdAt, updatedAt, createdBy, price, usdzFilename] = args;
+            const idx = self.models.findIndex(m => m.id === id);
+            const item = { id, name, description, category, filename, originalFilename, createdAt, updatedAt, createdBy, price, usdzFilename };
+            if (idx !== -1) {
+              self.models[idx] = item;
+            } else {
+              self.models.push(item);
+            }
+            return;
+          }
+          if (cleanSql.includes('update models set name = ?, description = ?, category = ?, price = ? where id = ?')) {
+            const [name, description, category, price, id] = args;
+            const model = self.models.find(m => m.id === id);
+            if (model) {
+              model.name = name;
+              model.description = description;
+              model.category = category;
+              model.price = price;
+            }
+            return;
+          }
+          if (cleanSql.includes('update models set name = ?, description = ?, category = ?, createdby = ?, price = ?, updatedat = ? where id = ?')) {
+            const [name, description, category, createdBy, price, updatedAt, id] = args;
+            const model = self.models.find(m => m.id === id);
+            if (model) {
+              model.name = name;
+              model.description = description;
+              model.category = category;
+              model.createdBy = createdBy;
+              model.price = price;
+              model.updatedAt = updatedAt;
+            }
+            return;
+          }
+          if (cleanSql.includes('update users set salt = ?, passwordhash = ? where id = ?')) {
+            const [salt, passwordHash, id] = args;
+            const user = self.users.find(u => u.id === id);
+            if (user) {
+              user.salt = salt;
+              user.passwordHash = passwordHash;
+            }
+            return;
+          }
+          if (cleanSql.includes('delete from models where id = ?')) {
+            const id = args[0];
+            self.models = self.models.filter(m => m.id !== id);
+            return;
+          }
+        },
+
+        all() {
+          if (cleanSql.includes('select * from models')) {
+            return self.models;
+          }
+          return [];
+        }
+      };
+    }
+  }
+  db = new DatabaseEmulator();
+}
 
 // Create tables if they do not exist
 db.exec(`
