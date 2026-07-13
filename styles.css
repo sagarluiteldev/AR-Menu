@@ -1242,3 +1242,20 @@ model-viewer::part(default-ar-button) {
   background: rgba(255, 71, 87, 0.1);
   color: #ff4757;
 }
+
+/* ---- Body Scroll Lock ---- */
+body.modal-open {
+  overflow: hidden !important;
+  height: 100vh !important;
+}
+
+/* ---- Mobile AR Button Display ---- */
+.mobile-ar-only {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .mobile-ar-only {
+    display: inline-flex !important;
+  }
+}
